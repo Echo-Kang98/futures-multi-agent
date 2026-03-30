@@ -2,10 +2,14 @@
 期货研究 Agent
 外盘期货分析，交易信号生成
 """
-import random
 from typing import Dict, List, Optional
 from datetime import datetime
-from .base_agent import BaseAgent, Message, MessageType
+from .base_agent import BaseAgent, Message, MessageType, AgentStatus
+from .data.replacements import (
+    FUTURES_BASE_PRICES, FUTURES_CONFIDENCE,
+    TREND_DIRECTION, TREND_STRENGTH, TREND_RSI,
+    get_signal_action, get_fixed_reason,
+)
 
 
 class FuturesAgent(BaseAgent):
@@ -65,29 +69,19 @@ class FuturesAgent(BaseAgent):
         return result
 
     def _get_simulated_price(self, contract: str) -> float:
-        """模拟获取价格"""
-        prices = {
-            "WTI": 76.8,
-            "BRENT": 80.5,
-            "SC": 580.0,
-            "FU": 3500.0
-        }
-        base = prices.get(contract, 100.0)
-        return base + random.uniform(-2, 2)
+        """获取近期基准价格（确定性）"""
+        return FUTURES_BASE_PRICES.get(contract, 100.0)
 
     def _generate_signal(self, contract: str, price: float) -> Dict:
-        """生成交易信号"""
-        rand = random.random()
-        if rand < 0.3:
-            action = "做空"
+        """生成交易信号（确定性：基于价格偏离度）"""
+        action = get_signal_action(contract, price)
+        if action == "做空":
             stop_loss = price * 1.03
             target = price * 0.95
-        elif rand < 0.6:
-            action = "做多"
+        elif action == "做多":
             stop_loss = price * 0.97
             target = price * 1.08
         else:
-            action = "观望"
             stop_loss = None
             target = None
 
@@ -96,40 +90,17 @@ class FuturesAgent(BaseAgent):
             "entry_price": price,
             "stop_loss": stop_loss,
             "target": target,
-            "confidence": round(random.uniform(0.6, 0.9), 2),
-            "reason": self._generate_reason(action, contract)
+            "confidence": FUTURES_CONFIDENCE,
+            "reason": get_fixed_reason(action, contract)
         }
-
-    def _generate_reason(self, action: str, contract: str) -> str:
-        """生成信号原因"""
-        reasons = {
-            "做空": [
-                f"{contract} MACD绿柱收缩，偏空信号",
-                f"{contract} 美元指数走强，利空",
-                f"{contract} 库存增加，超预期"
-            ],
-            "做多": [
-                f"{contract} 支撑位 $76.8 有效",
-                f"{contract} OPEC+减产预期支撑",
-                f"{contract} 需求旺季来临"
-            ],
-            "观望": [
-                f"{contract} 消息面平静，等待指引",
-                f"{contract} 等待非农数据落地",
-                f"{contract} 趋势不明，谨慎操作"
-            ]
-        }
-        return random.choice(reasons.get(action, ["市场分析中"]))
 
     def _analyze_trend(self, contract: str) -> Dict:
-        """分析趋势"""
-        trends = ["上涨", "下跌", "震荡"]
-        trend = random.choice(trends)
+        """分析趋势（确定性）"""
         return {
-            "direction": trend,
-            "strength": round(random.uniform(0.5, 0.95), 2),
-            "macd": "金叉" if trend == "上涨" else "死叉" if trend == "下跌" else "收敛",
-            "rsi": round(random.uniform(30, 70), 1)
+            "direction": TREND_DIRECTION,
+            "strength": TREND_STRENGTH,
+            "macd": "收敛",
+            "rsi": TREND_RSI
         }
 
     def get_capabilities(self) -> List[str]:

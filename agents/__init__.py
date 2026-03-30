@@ -1,6 +1,7 @@
 """
 数字炼厂五大板块Agent系统 - 初始化模块
 """
+from typing import Dict
 from .base_agent import BaseAgent, Message, MessageType, AgentStatus
 from .futures_agent import FuturesAgent
 from .position_agent import PositionAgent

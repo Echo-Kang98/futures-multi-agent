@@ -2,10 +2,12 @@
 头寸管理 Agent
 敞口扫描，风险预警
 """
-import random
 from typing import Dict, List, Optional
 from datetime import datetime
-from .base_agent import BaseAgent, Message, MessageType
+from .base_agent import BaseAgent, Message, MessageType, AgentStatus
+from .data.replacements import (
+    POSITION_DATA, VOLATILITY, HEDGE_QUANTITY,
+)
 
 
 class PositionAgent(BaseAgent):
@@ -93,17 +95,11 @@ class PositionAgent(BaseAgent):
         return result
 
     def _simulate_positions(self):
-        """模拟持仓数据"""
-        contracts = ["WTI", "BRENT", "SC", "FU"]
-        for i, contract in enumerate(contracts):
+        """加载确定性持仓数据（基于仓单）"""
+        for contract, data in POSITION_DATA.items():
             self.positions[contract] = {
                 "contract": contract,
-                "quantity": random.randint(100, 1000),
-                "notional": random.uniform(5e7, 3e8),
-                "delta": random.uniform(-0.5, 0.5),
-                "gamma": random.uniform(0, 0.1),
-                "theta": random.uniform(-0.5, 0),
-                "vega": random.uniform(0, 0.2)
+                **data
             }
 
     def _calculate_var(self) -> float:
@@ -111,9 +107,8 @@ class PositionAgent(BaseAgent):
         if not self.exposure:
             return 0.0
         # 简化VaR计算：敞口 * 波动率 * Z值(95% = 1.645)
-        volatility = random.uniform(0.1, 0.3)
         z_value = 1.645
-        return self.exposure * volatility * z_value
+        return self.exposure * VOLATILITY * z_value
 
     def _calculate_greeks(self) -> Dict:
         """计算希腊值汇总"""
@@ -145,7 +140,7 @@ class PositionAgent(BaseAgent):
         for contract in hedge_contracts:
             hedge_amounts[contract] = {
                 "action": "卖出",
-                "quantity": int(reduce_ratio * random.randint(100, 500)),
+                "quantity": int(reduce_ratio * HEDGE_QUANTITY),
                 "estimated_cost": reduce_ratio * current * 0.001
             }
 

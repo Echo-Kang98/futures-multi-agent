@@ -2,10 +2,10 @@
 加工+采购 Agent
 FCC装置优化、原油报价评估
 """
-import random
 from typing import Dict, List, Optional
 from datetime import datetime
-from .base_agent import BaseAgent, Message, MessageType
+from .base_agent import BaseAgent, Message, MessageType, AgentStatus
+from .data.replacements import VESSEL_ETA
 
 
 class ProcessingAgent(BaseAgent):
@@ -140,8 +140,8 @@ class ProcessingAgent(BaseAgent):
                 best_score = final_score
                 best_offer = eval_result
 
-        # 模拟船期数据
-        vessel_eta = random.randint(5, 14)
+        # 船期ETA（固定估算：中东到中国约10天）
+        vessel_eta = VESSEL_ETA
 
         result = {
             "agent": self.name,

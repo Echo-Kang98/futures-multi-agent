@@ -2,10 +2,13 @@
 销售 Agent
 成品报价策略，库存管理
 """
-import random
 from typing import Dict, List, Optional
 from datetime import datetime
-from .base_agent import BaseAgent, Message, MessageType
+from .base_agent import BaseAgent, Message, MessageType, AgentStatus
+from .data.replacements import (
+    PRICE_ADJUSTMENT, INVENTORY_CURRENT, TURNOVER_DAYS,
+    FLOW_DISTRIBUTION, FLOW_ADJUSTMENT, PROFIT_PER_TON,
+)
 
 
 class SalesAgent(BaseAgent):
@@ -64,7 +67,7 @@ class SalesAgent(BaseAgent):
 
         # 模拟区域价差
         region_premium = self._get_region_premium(region)
-        price_adjustment = random.uniform(-100, 100)
+        price_adjustment = PRICE_ADJUSTMENT
         final_price = base_price + region_premium + price_adjustment
 
         # 计算套利窗口
@@ -107,7 +110,7 @@ class SalesAgent(BaseAgent):
         """检查套利窗口"""
         shandong_price = 8200
         region_price = shandong_price + self._get_region_premium(region)
-        transport_cost = random.uniform(150, 250)
+        transport_cost = 195.0   # 历史均值
         profit = region_price - shandong_price - transport_cost
 
         return {
@@ -120,17 +123,8 @@ class SalesAgent(BaseAgent):
         }
 
     def _update_flow_distribution(self, region: str, product: str):
-        """更新流向分布"""
-        regions = ["山东", "华东", "华南", "华北", "其他"]
-        base_dist = [60, 20, 10, 5, 5]
-
-        # 模拟流向调整
-        self.flow_distribution = {
-            r: max(0, d + random.uniform(-5, 5)) for r, d in zip(regions, base_dist)
-        }
-        # 归一化
-        total = sum(self.flow_distribution.values())
-        self.flow_distribution = {k: round(v/total*100, 1) for k, v in self.flow_distribution.items()}
+        """更新流向分布（基于历史数据，归一化）"""
+        self.flow_distribution = dict(FLOW_DISTRIBUTION)
 
     def optimize_flow(self, params: Dict) -> Dict:
         """优化流向"""
@@ -148,7 +142,7 @@ class SalesAgent(BaseAgent):
             optimal_flow[region] = {
                 "volume": round(volume, 0),
                 "percentage": weight,
-                "profit": round(volume * random.uniform(50, 150), 0)
+                "profit": round(volume * PROFIT_PER_TON, 0)
             }
 
         total_profit = sum([v["profit"] for v in optimal_flow.values()])
@@ -178,10 +172,10 @@ class SalesAgent(BaseAgent):
         # 模拟库存数据
         if not self.inventories.get(product):
             self.inventories[product] = {
-                "current": random.uniform(30000, 60000),
+                "current": INVENTORY_CURRENT,
                 "capacity": 80000,
                 "safe_level": 20000,
-                "turnover_days": random.uniform(5, 15)
+                "turnover_days": TURNOVER_DAYS
             }
 
         inv = self.inventories[product]

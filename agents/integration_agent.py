@@ -2,10 +2,13 @@
 期现结合 Agent
 现货-期货匹配，套利监控
 """
-import random
 from typing import Dict, List, Optional
 from datetime import datetime
-from .base_agent import BaseAgent, Message, MessageType
+from .base_agent import BaseAgent, Message, MessageType, AgentStatus
+from .data.replacements import (
+    MATCH_RATIOS, ARBITRAGE_SPREAD, ARBITRAGE_TRANSPORT_COST,
+    LOCKED_PROFIT_TONS,
+)
 
 
 class IntegrationAgent(BaseAgent):
@@ -63,7 +66,7 @@ class IntegrationAgent(BaseAgent):
 
         # 锁定利润计算
         profit_per_ton = (spot_price - futures_price) * exchange_rate
-        total_profit = profit_per_ton * random.randint(10000, 50000)
+        total_profit = profit_per_ton * LOCKED_PROFIT_TONS
 
         result = {
             "agent": self.name,
@@ -85,15 +88,8 @@ class IntegrationAgent(BaseAgent):
         return result
 
     def _simulate_positions(self, crude_type: str, spot_price: float):
-        """模拟期现匹配持仓"""
-        # 模拟不同油种的匹配度
-        match_ratios = {
-            "沙重": random.uniform(0.92, 0.97),
-            "沙轻": random.uniform(0.88, 0.95),
-            "巴士拉": random.uniform(0.85, 0.93),
-            "伊朗": random.uniform(0.80, 0.90)
-        }
-        self.match_ratio = match_ratios.get(crude_type, 0.90)
+        """期现匹配持仓（基于历史平均匹配度）"""
+        self.match_ratio = MATCH_RATIOS.get(crude_type, 0.90)
 
         self.spot_positions = [
             {"type": crude_type, "volume": 30000, "price": spot_price, "hedge_ratio": 0.95}
@@ -108,9 +104,9 @@ class IntegrationAgent(BaseAgent):
         region_to = params.get("region_to", "华东")
         product = params.get("product", "汽油")
 
-        # 模拟套利窗口检测
-        spread = random.uniform(100, 300)
-        transport_cost = random.uniform(150, 200)
+        # 套利窗口检测（使用均值估算）
+        spread = ARBITRAGE_SPREAD
+        transport_cost = ARBITRAGE_TRANSPORT_COST
         profit = spread - transport_cost
 
         arbitrage_signal = "打开" if profit > 50 else "关闭"
